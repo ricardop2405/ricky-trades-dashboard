@@ -72,7 +72,7 @@ async function executeArb(opportunity: {
   market_a_id: string;
   market_b_id: string;
 }) {
-  const { id, spread, price_a, price_b } = opportunity;
+  const { id, spread, price_a, price_b, side_a } = opportunity;
 
   if (spread < MIN_SPREAD) {
     console.log(`[ARB] Spread ${(spread * 100).toFixed(1)}% below threshold, skipping`);
@@ -92,16 +92,20 @@ async function executeArb(opportunity: {
     // In production, this would use the Polymarket CLOB API to place limit orders
     // For now, we simulate the execution and log the result
     
-    const costA = price_a * ARB_AMOUNT;
-    const costB = price_b * ARB_AMOUNT;
-    const totalCost = costA + costB;
-    const payout = ARB_AMOUNT; // One side always pays $1 per share
-    const profit = payout - totalCost;
-    const fees = totalCost * 0.02; // ~2% Polymarket fee
+    // Sell-both complement (yes_bid + no_bid > $1): short both legs to collect
+    // the combined credit now, then settle $1 per contract at resolution.
+    // Every other pairing is a buy-both: pay the combined cost, redeem $1.
+    const isSellBoth = side_a?.startsWith("sell_") ?? false;
+    const combined = (price_a + price_b) * ARB_AMOUNT; // credit (sell) or cost (buy)
+    const settle = ARB_AMOUNT; // $1 per share, one side always settles
+    const profit = isSellBoth ? combined - settle : settle - combined;
+    const fees = combined * 0.02; // ~2% venue fee on traded notional
     const netPnl = profit - fees;
+    const totalCost = combined;
 
     console.log(
-      `[ARB] Cost: $${totalCost.toFixed(2)} | Payout: $${payout.toFixed(2)} | ` +
+      `[ARB] ${isSellBoth ? "Credit" : "Cost"}: $${combined.toFixed(2)} | ` +
+      `Settle: $${settle.toFixed(2)} | ` +
       `Fees: $${fees.toFixed(2)} | Net P&L: $${netPnl.toFixed(2)}`
     );
 

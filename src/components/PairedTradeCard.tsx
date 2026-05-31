@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, CheckCircle2, XCircle, AlertTriangle, ArrowRight } from "lucide-react";
+import { isSellLeg } from "@/lib/complementArb";
 
 interface TradeExecution {
   id: string;
@@ -41,6 +42,7 @@ function solscanLink(sig: string) {
 function platformLabel(side: string): string {
   if (side.startsWith("triad_")) return "TRIAD";
   if (side.startsWith("jup_")) return "JUPITER";
+  if (["yes", "no", "sell_yes", "sell_no"].includes(side)) return "COMPLEMENT";
   return side.toUpperCase();
 }
 
@@ -49,6 +51,10 @@ function sideLabel(side: string): string {
   if (side === "triad_flop") return "FLOP (Down/YES)";
   if (side === "jup_up") return "UP YES";
   if (side === "jup_down") return "DOWN YES";
+  if (side === "yes") return "BUY YES";
+  if (side === "no") return "BUY NO";
+  if (side === "sell_yes") return "SELL YES";
+  if (side === "sell_no") return "SELL NO";
   return side.toUpperCase();
 }
 
@@ -67,13 +73,19 @@ export const PairedTradeCard = ({ execution, opportunity }: PairedTradeCardProps
 
   const priceA = opportunity ? Number(opportunity.price_a) : (execution.side_a_fill_price ?? 0);
   const priceB = opportunity ? Number(opportunity.price_b) : (execution.side_b_fill_price ?? 0);
-  const totalCost = priceA + priceB;
-  const payout = 1.0;
-  const profitPerContract = payout - totalCost;
-  const isSafe = totalCost > 0 && totalCost < payout;
 
   const sideA = opportunity?.side_a || "leg_a";
   const sideB = opportunity?.side_b || "leg_b";
+
+  // Sell-both complement: collect (priceA + priceB) now, pay out $1 at
+  // resolution → profit when the combined credit exceeds $1. Every other
+  // pairing is a buy-both: pay (priceA + priceB), redeem $1 → profit when the
+  // combined cost is below $1.
+  const isSellBoth = isSellLeg(sideA);
+  const combined = priceA + priceB;
+  const payout = 1.0;
+  const profitPerContract = isSellBoth ? combined - payout : payout - combined;
+  const isSafe = combined > 0 && profitPerContract > 0;
 
   return (
     <div className={`rounded-lg border p-3 space-y-2 ${config.bg}`}>
@@ -144,18 +156,18 @@ export const PairedTradeCard = ({ execution, opportunity }: PairedTradeCardProps
         </div>
       </div>
 
-      {/* Sum-to-one math proof */}
+      {/* Complement math proof */}
       <div className="rounded-md bg-background/30 border border-border/15 px-3 py-1.5">
         <div className="flex items-center justify-between text-[10px] font-mono">
           <div className="flex items-center gap-1">
-            <span className="text-muted-foreground">Total cost:</span>
+            <span className="text-muted-foreground">{isSellBoth ? "Total credit:" : "Total cost:"}</span>
             <span className={`font-bold ${isSafe ? "text-success" : "text-destructive"}`}>
-              ${priceA.toFixed(4)} + ${priceB.toFixed(4)} = ${totalCost.toFixed(4)}
+              ${priceA.toFixed(4)} + ${priceB.toFixed(4)} = ${combined.toFixed(4)}
             </span>
           </div>
           <ArrowRight className="h-2.5 w-2.5 text-muted-foreground/50" />
           <div className="flex items-center gap-1">
-            <span className="text-muted-foreground">Payout:</span>
+            <span className="text-muted-foreground">{isSellBoth ? "Settle:" : "Payout:"}</span>
             <span className="font-bold text-foreground">$1.00</span>
           </div>
           <div className="flex items-center gap-1">
@@ -167,12 +179,14 @@ export const PairedTradeCard = ({ execution, opportunity }: PairedTradeCardProps
         </div>
         {isSafe && (
           <div className="text-[9px] font-mono text-success/60 mt-0.5">
-            ✓ SUM-TO-ONE VERIFIED: ${totalCost.toFixed(4)} {"<"} $1.00 — profit guaranteed either side
+            {isSellBoth
+              ? `✓ COMPLEMENT VERIFIED: $${combined.toFixed(4)} > $1.00 — collect spread, pay $1 at resolution`
+              : `✓ SUM-TO-ONE VERIFIED: $${combined.toFixed(4)} < $1.00 — profit guaranteed either side`}
           </div>
         )}
-        {!isSafe && totalCost > 0 && (
+        {!isSafe && combined > 0 && (
           <div className="text-[9px] font-mono text-destructive/60 mt-0.5">
-            ✗ COST ≥ PAYOUT — no guaranteed profit
+            {isSellBoth ? "✗ CREDIT ≤ SETTLE — no guaranteed profit" : "✗ COST ≥ PAYOUT — no guaranteed profit"}
           </div>
         )}
       </div>

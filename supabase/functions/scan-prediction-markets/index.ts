@@ -115,6 +115,8 @@ Deno.serve(async (req) => {
         question: m.title || m.ticker,
         yes_price: m.yesAsk ?? m.yesBid ?? 0,
         no_price: m.noAsk ?? m.noBid ?? 0,
+        yes_bid: m.yesBid ?? 0,
+        no_bid: m.noBid ?? 0,
         volume: m.volume || 0,
         end_date: m.expirationTime ? new Date(m.expirationTime * 1000).toISOString() : null,
         category: m.seriesTicker || m.eventTicker || null,
@@ -158,6 +160,8 @@ Deno.serve(async (req) => {
         question: m.eventTitle || m.metadata?.title || m.marketId,
         yes_price: (m.pricing?.buyYesPriceUsd || 0) / 1_000_000,
         no_price: (m.pricing?.buyNoPriceUsd || 0) / 1_000_000,
+        yes_bid: (m.pricing?.sellYesPriceUsd || 0) / 1_000_000,
+        no_bid: (m.pricing?.sellNoPriceUsd || 0) / 1_000_000,
         volume: 0,
         end_date: m.closeTime ? new Date(m.closeTime * 1000).toISOString() : null,
         category: m.category || null,
@@ -235,6 +239,57 @@ Deno.serve(async (req) => {
       }
     }
 
+    // ── 5b. Yes/No complement arb (same market, single venue) ─
+    // A binary market's YES + NO must redeem to exactly $1 at resolution.
+    // When the live book mispriices that identity there is a risk-free spread:
+    //   • BUY BOTH  — asks sum to < $1 (yes_price + no_price), redeem for $1
+    //   • SELL BOTH — bids sum to > $1 (yes_bid + no_bid), collect now, pay $1
+    // Both legs settle against the same market, so market_a_id === market_b_id.
+    const MIN_COMPLEMENT_SPREAD = 0.01;
+    let complementCount = 0;
+    for (const m of allMarkets || []) {
+      const yesAsk = Number(m.yes_price);
+      const noAsk = Number(m.no_price);
+      const yesBid = Number(m.yes_bid ?? 0);
+      const noBid = Number(m.no_bid ?? 0);
+
+      // BUY BOTH
+      if (yesAsk > 0 && noAsk > 0) {
+        const spread = 1 - (yesAsk + noAsk);
+        if (spread > MIN_COMPLEMENT_SPREAD) {
+          opportunities.push({
+            market_a_id: m.id,
+            market_b_id: m.id,
+            side_a: "yes",
+            side_b: "no",
+            price_a: yesAsk,
+            price_b: noAsk,
+            spread,
+            status: "open",
+          });
+          complementCount++;
+        }
+      }
+
+      // SELL BOTH
+      if (yesBid > 0 && noBid > 0) {
+        const spread = yesBid + noBid - 1;
+        if (spread > MIN_COMPLEMENT_SPREAD) {
+          opportunities.push({
+            market_a_id: m.id,
+            market_b_id: m.id,
+            side_a: "sell_yes",
+            side_b: "sell_no",
+            price_a: yesBid,
+            price_b: noBid,
+            spread,
+            status: "open",
+          });
+          complementCount++;
+        }
+      }
+    }
+
     // ── 6. Expire old opportunities ──────────────────────────
     await supabase
       .from("arb_opportunities")
@@ -254,7 +309,8 @@ Deno.serve(async (req) => {
         dflow_synced: dflowUpserts.length,
         jupiter_synced: jupUpserts.length,
         opportunities_found: opportunities.length,
-        cross_platform_opps: opportunities.length,
+        cross_platform_opps: opportunities.length - complementCount,
+        complement_opps: complementCount,
         total_markets_scanned: (allMarkets?.length ?? 0),
       }),
       {

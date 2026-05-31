@@ -16,6 +16,7 @@ import { ArrowRight, TrendingUp, AlertCircle, RefreshCw, Zap } from "lucide-reac
 import { PairedTradeCard } from "@/components/PairedTradeCard";
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { formatComplementSide } from "@/lib/complementArb";
 
 interface PredictionMarket {
   id: string;
@@ -155,6 +156,7 @@ const Arbitrage = () => {
   };
 
   const openOpps = opportunities.filter((o) => o.status === "open");
+  const complementOpps = openOpps.filter((o) => o.market_a_id === o.market_b_id);
   const totalPnl = executions.reduce((sum, e) => sum + Number(e.realized_pnl), 0);
 
   return (
@@ -170,7 +172,7 @@ const Arbitrage = () => {
                 PREDICTION MARKET ARB
               </h1>
               <p className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase">
-                Cross-Platform Arbitrage Scanner
+                Cross-Platform + Yes/No Complement Scanner
               </p>
             </div>
           </div>
@@ -199,7 +201,7 @@ const Arbitrage = () => {
 
       <main className="flex-1 p-3 space-y-3 max-w-[1600px] mx-auto w-full">
         {/* Stats row */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
           <Card className="glass border-border/30">
             <CardContent className="p-3">
               <p className="text-[10px] font-mono text-muted-foreground uppercase">
@@ -207,6 +209,16 @@ const Arbitrage = () => {
               </p>
               <p className="text-xl font-bold font-mono text-primary">
                 {openOpps.length}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="glass border-border/30">
+            <CardContent className="p-3">
+              <p className="text-[10px] font-mono text-muted-foreground uppercase">
+                Complement Arbs
+              </p>
+              <p className="text-xl font-bold font-mono text-accent">
+                {complementOpps.length}
               </p>
             </CardContent>
           </Card>
@@ -300,7 +312,7 @@ const Arbitrage = () => {
                             >
                           <TableCell className="text-xs font-mono max-w-[300px]">
                                 <div className="truncate">{mktA?.question ?? opp.market_a_id.slice(0, 8)}</div>
-                                {opp.market_a_id !== opp.market_b_id && (
+                                {opp.market_a_id !== opp.market_b_id ? (
                                   <div className="flex items-center gap-1 mt-0.5">
                                     <Badge variant="outline" className="text-[8px] font-mono border-primary/30 text-primary px-1 py-0">
                                       {mktA?.platform?.toUpperCase() ?? "?"}
@@ -311,17 +323,29 @@ const Arbitrage = () => {
                                     </Badge>
                                     <span className="text-[8px] text-muted-foreground">CROSS-PLATFORM</span>
                                   </div>
+                                ) : (
+                                  <div className="flex items-center gap-1 mt-0.5">
+                                    <Badge variant="outline" className="text-[8px] font-mono border-accent/30 text-accent px-1 py-0">
+                                      {mktA?.platform?.toUpperCase() ?? "?"}
+                                    </Badge>
+                                    <Badge variant="outline" className="text-[8px] font-mono border-warning/30 text-warning px-1 py-0">
+                                      COMPLEMENT
+                                    </Badge>
+                                    <span className="text-[8px] text-muted-foreground">
+                                      {opp.side_a.startsWith("sell_") ? "SELL BOTH" : "BUY BOTH"}
+                                    </span>
+                                  </div>
                                 )}
                               </TableCell>
                               <TableCell className="text-xs font-mono">
                                 <span className="text-primary">
-                                  {opp.side_a.toUpperCase()} @ $
+                                  {formatComplementSide(opp.side_a)} @ $
                                   {Number(opp.price_a).toFixed(2)}
                                 </span>
                               </TableCell>
                               <TableCell className="text-xs font-mono">
                                 <span className="text-accent">
-                                  {opp.side_b.toUpperCase()} @ $
+                                  {formatComplementSide(opp.side_b)} @ $
                                   {Number(opp.price_b).toFixed(2)}
                                 </span>
                               </TableCell>

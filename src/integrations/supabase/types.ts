@@ -231,11 +231,13 @@ export type Database = {
           external_id: string
           id: string
           last_synced_at: string
+          no_bid: number
           no_price: number
           platform: string
           question: string
           url: string | null
           volume: number
+          yes_bid: number
           yes_price: number
         }
         Insert: {
@@ -245,11 +247,13 @@ export type Database = {
           external_id: string
           id?: string
           last_synced_at?: string
+          no_bid?: number
           no_price?: number
           platform: string
           question: string
           url?: string | null
           volume?: number
+          yes_bid?: number
           yes_price?: number
         }
         Update: {
@@ -259,11 +263,13 @@ export type Database = {
           external_id?: string
           id?: string
           last_synced_at?: string
+          no_bid?: number
           no_price?: number
           platform?: string
           question?: string
           url?: string | null
           volume?: number
+          yes_bid?: number
           yes_price?: number
         }
         Relationships: []
