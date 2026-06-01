@@ -268,6 +268,42 @@ export type Database = {
         }
         Relationships: []
       }
+      market_lag_history: {
+        Row: {
+          asset: string
+          confident: boolean
+          correlation: number
+          id: string
+          is_winner: boolean
+          lag_seconds: number
+          measured_at: string
+          platform: string
+          spot_source: string
+        }
+        Insert: {
+          asset?: string
+          confident?: boolean
+          correlation?: number
+          id?: string
+          is_winner?: boolean
+          lag_seconds?: number
+          measured_at?: string
+          platform: string
+          spot_source: string
+        }
+        Update: {
+          asset?: string
+          confident?: boolean
+          correlation?: number
+          id?: string
+          is_winner?: boolean
+          lag_seconds?: number
+          measured_at?: string
+          platform?: string
+          spot_source?: string
+        }
+        Relationships: []
+      }
       market_lag_measurements: {
         Row: {
           asset: string

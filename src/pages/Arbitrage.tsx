@@ -15,6 +15,7 @@ import {
 import { ArrowRight, TrendingUp, AlertCircle, RefreshCw, Zap } from "lucide-react";
 import { PairedTradeCard } from "@/components/PairedTradeCard";
 import { LagLeaderboard } from "@/components/LagLeaderboard";
+import { LagHistoryChart } from "@/components/LagHistoryChart";
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -394,6 +395,9 @@ const Arbitrage = () => {
             </Card>
           </div>
         </div>
+
+        {/* Lag history over time */}
+        <LagHistoryChart />
 
         {/* Platform status */}
         <Card className="glass border-border/30">

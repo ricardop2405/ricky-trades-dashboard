@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Gauge, Timer } from "lucide-react";
+import { Gauge, Timer, Trophy } from "lucide-react";
 
 interface LagRow {
   platform: string;
@@ -58,6 +58,8 @@ export const LagLeaderboard = () => {
 
   const spotSource = rows[0]?.spot_source ?? "—";
   const asset = rows[0]?.asset ?? "BTC";
+  // Winner = laggiest confident, genuinely-slow venue (biggest edge).
+  const winner = rows.find((r) => r.confident && r.lag_seconds > 0) ?? null;
 
   return (
     <Card className="glass border-border/30 h-full">
@@ -71,6 +73,25 @@ export const LagLeaderboard = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="px-2 pb-2">
+        {winner && (
+          <div className="mx-1 mb-2 flex items-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2">
+            <Trophy className="h-4 w-4 text-primary shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">
+                Laggiest venue — biggest edge
+              </p>
+              <p className="text-sm font-mono font-bold text-primary truncate uppercase">
+                {winner.platform}
+              </p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-lg font-mono font-bold text-primary leading-none">
+                {winner.lag_seconds.toFixed(1)}s
+              </p>
+              <p className="text-[9px] font-mono text-muted-foreground">r={winner.correlation.toFixed(2)}</p>
+            </div>
+          </div>
+        )}
         {rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
             <Timer className="h-8 w-8 mb-2 opacity-40" />

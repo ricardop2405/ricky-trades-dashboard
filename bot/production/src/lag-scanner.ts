@@ -378,8 +378,20 @@ async function emitMeasurements(feeds: FeedState[]): Promise<void> {
 
   const ranked = rankByLag(results);
 
+  // The winner is the laggiest CONFIDENT, genuinely-slow (lag > 0) venue —
+  // that's the safest place to take the late-stage "sure thing".
+  const winner = ranked.find((r) => r.estimate.confident && r.estimate.lagSeconds > 0) ?? null;
+
   console.log("─────────────────────────────────────────────────────");
   console.log(`[LAG] ${ASSET} vs ${spot.name} | window=${WINDOW_SAMPLES} @ ${SAMPLE_INTERVAL_MS}ms`);
+  if (winner) {
+    console.log(
+      `[LAG] 🏆 WINNER: ${winner.platform.toUpperCase()} lags ${winner.estimate.lagSeconds.toFixed(1)}s ` +
+        `(r=${winner.estimate.correlation.toFixed(2)}) — biggest edge`
+    );
+  } else {
+    console.log(`[LAG] 🏆 WINNER: none yet (no confident, positive-lag feed this window)`);
+  }
   console.log(`[LAG] Leaderboard (longest data-source lag = biggest edge):`);
   ranked.forEach((r, i) => {
     const lag = r.estimate.lagSeconds.toFixed(1).padStart(5);
@@ -393,6 +405,7 @@ async function emitMeasurements(feeds: FeedState[]): Promise<void> {
   });
 
   // Publish: upsert latest leaderboard row per platform.
+  const measuredAt = new Date().toISOString();
   const rows = ranked.map((r) => ({
     platform: r.platform,
     asset: ASSET,
@@ -405,7 +418,7 @@ async function emitMeasurements(feeds: FeedState[]): Promise<void> {
     stale_ratio: Number((r.staleRatio ?? 0).toFixed(4)),
     avg_fetch_latency_ms: r.avgFetchLatencyMs != null ? Number(r.avgFetchLatencyMs.toFixed(1)) : null,
     last_value: feeds.find((f) => f.name === r.platform)?.lastValue ?? null,
-    measured_at: new Date().toISOString(),
+    measured_at: measuredAt,
   }));
 
   try {
@@ -413,6 +426,21 @@ async function emitMeasurements(feeds: FeedState[]): Promise<void> {
       .from("market_lag_measurements")
       .upsert(rows, { onConflict: "platform,asset" });
     if (error) console.error(`[LAG] Supabase upsert error: ${error.message}`);
+
+    // Append the full ranking to history so the dashboard can chart how the
+    // lag (and the winner) shifts over the day.
+    const historyRows = ranked.map((r) => ({
+      platform: r.platform,
+      asset: ASSET,
+      spot_source: spot.name,
+      lag_seconds: Number(r.estimate.lagSeconds.toFixed(3)),
+      correlation: Number(r.estimate.correlation.toFixed(4)),
+      confident: r.estimate.confident,
+      is_winner: winner?.platform === r.platform,
+      measured_at: measuredAt,
+    }));
+    const { error: histErr } = await supabase.from("market_lag_history").insert(historyRows);
+    if (histErr) console.error(`[LAG] Supabase history insert error: ${histErr.message}`);
   } catch (e) {
     console.error(`[LAG] Publish failed: ${e instanceof Error ? e.message : e}`);
   }

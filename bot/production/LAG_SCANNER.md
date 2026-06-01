@@ -22,7 +22,10 @@ the slowest is the safest place to take a late-stage "sure thing" (the
    cross-correlated against spot. The shift (in samples → seconds) with the
    strongest correlation is the platform's lag.
 4. The ranked leaderboard is logged and upserted to Supabase
-   (`market_lag_measurements`), where the dashboard renders it.
+   (`market_lag_measurements`), where the dashboard renders it. Each emit also
+   names a **🏆 winner** — the laggiest *confident* venue (lag > 0), i.e. the
+   biggest edge — and appends the full ranking to `market_lag_history` so the
+   dashboard can chart how lag (and the winner) shifts across the day.
 
 It is a **read-only** measurement engine — it places no trades.
 
@@ -59,6 +62,7 @@ npm run lag        # or: pm2 start ecosystem.config.js --only ricky-lag
 ## Interpreting the leaderboard
 
 ```
+[LAG] 🏆 WINNER: POLYMARKET lags 6.0s (r=0.71) — biggest edge
 [LAG] Leaderboard (longest data-source lag = biggest edge):
    1. ✓ polymarket   lag=  6.0s  r=0.71  stale=18%  fetch=240ms  n=120
    2. ✓ kalshi       lag=  4.0s  r=0.66  stale=22%  fetch=180ms  n=120
