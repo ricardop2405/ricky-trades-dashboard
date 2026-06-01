@@ -268,6 +268,57 @@ export type Database = {
         }
         Relationships: []
       }
+      market_lag_measurements: {
+        Row: {
+          asset: string
+          avg_fetch_latency_ms: number | null
+          confident: boolean
+          correlation: number
+          created_at: string
+          id: string
+          lag_seconds: number
+          last_value: number | null
+          measured_at: string
+          platform: string
+          sample_interval_ms: number
+          samples: number
+          spot_source: string
+          stale_ratio: number
+        }
+        Insert: {
+          asset?: string
+          avg_fetch_latency_ms?: number | null
+          confident?: boolean
+          correlation?: number
+          created_at?: string
+          id?: string
+          lag_seconds?: number
+          last_value?: number | null
+          measured_at?: string
+          platform: string
+          sample_interval_ms?: number
+          samples?: number
+          spot_source: string
+          stale_ratio?: number
+        }
+        Update: {
+          asset?: string
+          avg_fetch_latency_ms?: number | null
+          confident?: boolean
+          correlation?: number
+          created_at?: string
+          id?: string
+          lag_seconds?: number
+          last_value?: number | null
+          measured_at?: string
+          platform?: string
+          sample_interval_ms?: number
+          samples?: number
+          spot_source?: string
+          stale_ratio?: number
+        }
+        Relationships: []
+      }
       whale_trades: {
         Row: {
           amount_usd: number

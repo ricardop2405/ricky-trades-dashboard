@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { ArrowRight, TrendingUp, AlertCircle, RefreshCw, Zap } from "lucide-react";
 import { PairedTradeCard } from "@/components/PairedTradeCard";
+import { LagLeaderboard } from "@/components/LagLeaderboard";
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -354,6 +355,11 @@ const Arbitrage = () => {
                 )}
               </CardContent>
             </Card>
+          </div>
+
+          {/* Data-source lag leaderboard */}
+          <div className="lg:col-span-1">
+            <LagLeaderboard />
           </div>
 
           {/* Execution history */}
