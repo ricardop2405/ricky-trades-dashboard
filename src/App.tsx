@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import Index from "./pages/Index.tsx";
 import Arbitrage from "./pages/Arbitrage.tsx";
+import WalletScanner from "./pages/WalletScanner.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Login from "./pages/Login.tsx";
 
@@ -50,6 +51,7 @@ const App = () => {
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/arbitrage" element={<Arbitrage />} />
+            <Route path="/wallet-scanner" element={<WalletScanner />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

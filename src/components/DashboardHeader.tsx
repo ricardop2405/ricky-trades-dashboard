@@ -1,6 +1,6 @@
 import { StatusIndicator } from "./StatusIndicator";
 import { NavLink } from "./NavLink";
-import { Zap, LayoutDashboard, GitCompare, LogOut } from "lucide-react";
+import { Zap, LayoutDashboard, GitCompare, LogOut, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 
@@ -48,6 +48,14 @@ export const DashboardHeader = () => {
             >
               <GitCompare className="h-3.5 w-3.5" />
               Arbitrage
+            </NavLink>
+            <NavLink
+              to="/wallet-scanner"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all"
+              activeClassName="text-primary bg-primary/10 border border-primary/20"
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              Wallet Scanner
             </NavLink>
           </nav>
         </div>
