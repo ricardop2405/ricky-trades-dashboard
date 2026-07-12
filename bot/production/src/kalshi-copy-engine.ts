@@ -236,8 +236,12 @@ async function mirrorEntry(
     return;
   }
 
-  const contracts = Math.max(1, Math.floor((CONFIG.KALSHI_FIXED_USD * 100) / askCents));
+  // Size off the LIMIT price we'll actually pay (ask + slippage), NOT the raw
+  // ask — otherwise the slippage buffer inflates real spend above the fixed $
+  // (e.g. at a 1¢ ask, +3¢ slippage would 4× the cost). This guarantees the
+  // worst-case fill costs <= KALSHI_FIXED_USD.
   const limitCents = Math.min(99, askCents + CONFIG.KALSHI_MAX_SLIPPAGE_CENTS);
+  const contracts = Math.max(1, Math.floor((CONFIG.KALSHI_FIXED_USD * 100) / limitCents));
   const costUsd = (contracts * limitCents) / 100;
 
   console.log(

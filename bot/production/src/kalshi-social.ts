@@ -90,11 +90,16 @@ async function getJson(url: string, headers: Record<string, string> = {}): Promi
           await sleep(1000 * Math.pow(2, attempt));
           continue;
         }
-        throw new Error(`social ${res.status}: ${text.slice(0, 200)} (url: ${url})`);
+        // Non-retryable HTTP error (e.g. 403/404 — likely a moved/blocked
+        // endpoint). Surface immediately instead of burning retries.
+        const httpErr: any = new Error(`social ${res.status}: ${text.slice(0, 200)} (url: ${url})`);
+        httpErr.noRetry = true;
+        throw httpErr;
       }
       return text ? JSON.parse(text) : {};
     } catch (err: any) {
       lastErr = err;
+      if (err?.noRetry) throw err;
       if (attempt < maxRetries - 1) {
         await sleep(1000 * Math.pow(2, attempt));
         continue;
