@@ -105,4 +105,41 @@ export const CONFIG = {
   DRIFT_TRADE_SIZE_USD: parseFloat(process.env.DRIFT_TRADE_SIZE_USD || "5"),
   DRIFT_DRY_RUN: process.env.DRIFT_DRY_RUN !== "false",
   DRIFT_GATEWAY_URL: process.env.DRIFT_GATEWAY_URL || "",
+
+  // ── Kalshi Copy-Trading Bot ───────────────────────────
+  // Official Trade API (auth via RSA request signing)
+  KALSHI_API_BASE: process.env.KALSHI_API_BASE || "https://api.elections.kalshi.com/trade-api/v2",
+  KALSHI_API_KEY_ID: process.env.KALSHI_API_KEY_ID || "",
+  KALSHI_API_PRIVATE_KEY: process.env.KALSHI_API_PRIVATE_KEY || "", // PEM string (\n-escaped ok)
+  KALSHI_API_PRIVATE_KEY_PATH: process.env.KALSHI_API_PRIVATE_KEY_PATH || "", // or a path to the .pem
+
+  // Leaderboard / public-positions source (undocumented social layer)
+  //   "native" | "apify" | "manual"
+  KALSHI_LEADERBOARD_SOURCE: (process.env.KALSHI_LEADERBOARD_SOURCE || "native") as "native" | "apify" | "manual",
+  KALSHI_SOCIAL_BASE: process.env.KALSHI_SOCIAL_BASE || "https://api.elections.kalshi.com",
+  KALSHI_LEADERBOARD_PATH: process.env.KALSHI_LEADERBOARD_PATH || "/v1/social/leaderboard",
+  KALSHI_POSITIONS_PATH: process.env.KALSHI_POSITIONS_PATH || "/v1/social/users/{username}/positions",
+  KALSHI_LEADERBOARD_WINDOW: process.env.KALSHI_LEADERBOARD_WINDOW || "weekly", // daily | weekly | monthly | all_time
+  KALSHI_FOLLOW_USERS: (process.env.KALSHI_FOLLOW_USERS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+
+  // Apify fallback source
+  APIFY_TOKEN: process.env.APIFY_TOKEN || "",
+  APIFY_LEADERBOARD_ACTOR: process.env.APIFY_LEADERBOARD_ACTOR || "saswave~kalshi-leaderboard-scraper",
+  APIFY_PROFILE_ACTOR: process.env.APIFY_PROFILE_ACTOR || "saswave~kalshi-profile-scraper",
+
+  // Selection + activity filter
+  KALSHI_TOP_N: parseInt(process.env.KALSHI_TOP_N || "10"),
+  KALSHI_ACTIVE_WITHIN_HRS: parseFloat(process.env.KALSHI_ACTIVE_WITHIN_HRS || "48"),
+
+  // Copy behavior
+  KALSHI_COPY_LIVE: process.env.KALSHI_COPY_LIVE === "true", // default false → SHADOW/paper
+  KALSHI_COPY_EXITS: process.env.KALSHI_COPY_EXITS !== "false", // mirror closes by default
+  KALSHI_FIXED_USD: parseFloat(process.env.KALSHI_FIXED_USD || "25"), // fixed $ per copied entry
+  KALSHI_MAX_SLIPPAGE_CENTS: parseInt(process.env.KALSHI_MAX_SLIPPAGE_CENTS || "3"),
+  KALSHI_DAILY_MAX_USD: parseFloat(process.env.KALSHI_DAILY_MAX_USD || "200"),
+  KALSHI_POLL_INTERVAL_MS: parseInt(process.env.KALSHI_POLL_INTERVAL_MS || "20000"),
+  KALSHI_SOCIAL_THROTTLE_MS: parseInt(process.env.KALSHI_SOCIAL_THROTTLE_MS || "800"),
 } as const;

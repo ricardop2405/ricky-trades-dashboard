@@ -12,6 +12,8 @@
     "cow-limitless": "ts-node --transpile-only src/cow-limitless-engine.ts",
     "drift-jup": "ts-node --transpile-only src/drift-jupiter-engine.ts",
     "triad": "ts-node --transpile-only src/triad-arb-engine.ts",
+    "copy": "ts-node --transpile-only src/kalshi-copy-engine.ts",
+    "copy:study": "ts-node --transpile-only src/kalshi-copy-engine.ts study",
     "both": "concurrently \"npm run mev\" \"npm run scanner\"",
     "all": "concurrently \"npm run mev\" \"npm run scanner\" \"npm run arb\" \"npm run limitless\" \"npm run cow\" \"npm run cow-limitless\" \"npm run drift-jup\" \"npm run triad\"",
     "start": "npm run both"
